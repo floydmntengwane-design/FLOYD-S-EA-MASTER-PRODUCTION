@@ -1,0 +1,17 @@
+[functions.request-payment-qr]
+verify_jwt = true
+
+[functions.admin-create-licence]
+verify_jwt = true
+
+[functions.admin-verify-payment]
+verify_jwt = true
+
+[functions.request-activation]
+verify_jwt = true
+
+[functions.validate-licence]
+verify_jwt = true
+
+[functions.download-ea-file]
+verify_jwt = true
