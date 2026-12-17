@@ -29,12 +29,20 @@ const platforms: Platform[] = [
   { name: "GOLDEN SNIPER / SIGNAL FORGE", url: "https://floydsignal-forge.lovable.app", description: "Discover Golden Sniper and Signal Forge in their own independent platform.", display_order: 3 },
 ];
 
+const fallbackProducts: Product[] = [
+  { id: "ea-margot", name: "EA Margot", slug: "ea-margot", description: "An algorithmic trading system from the FLOYD'S EA product family.", strategy_briefing: "", price_zar: null, is_active: true },
+  { id: "floyd-mentor-ea", name: "FLOYD MENTOR EA", slug: "floyd-mentor-ea", description: "A disciplined trading companion, built for the FLOYD'S EA ecosystem.", strategy_briefing: "", price_zar: null, is_active: true },
+  { id: "ea-bumblebee-sniper", name: "EA BUMBLEBEE SNIPER", slug: "ea-bumblebee-sniper", description: "Precision-focused automation designed for selective market opportunities.", strategy_briefing: "", price_zar: null, is_active: true },
+  { id: "floyds-liquidity-scalper-ai", name: "FLOYD'S LIQUIDITY SCALPER AI", slug: "floyds-liquidity-scalper-ai", description: "A liquidity-aware scalping system for supported trading platforms.", strategy_briefing: "", price_zar: null, is_active: true },
+  { id: "golden-sniper", name: "GOLDEN SNIPER", slug: "golden-sniper", description: "A focused gold-market automation product in the FLOYD'S EA range.", strategy_briefing: "", price_zar: null, is_active: true },
+];
+
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 const supabase: SupabaseClient | null = supabaseUrl && supabaseKey
   ? createClient(supabaseUrl, supabaseKey)
   : null;
-const supportEmail = import.meta.env.VITE_SUPPORT_EMAIL as string | undefined;
+const supportEmail = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined)?.trim() || "floydmntengwane@gmail.com";
 const whatsappNumber = (import.meta.env.VITE_SUPPORT_WHATSAPP as string | undefined)?.replace(/\D/g, "")
   || (import.meta.env.VITE_PAYMENT_WHATSAPP as string | undefined)?.replace(/\D/g, "")
   || "0780679614";
@@ -52,7 +60,7 @@ function App() {
   const [dashboard, setDashboard] = useState(false);
   const [toast, setToast] = useState("");
   const [platformData, setPlatformData] = useState(platforms);
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>(fallbackProducts);
   const [signals, setSignals] = useState<Signal[]>([]);
 
   const notify = useCallback((message: string) => {
@@ -62,22 +70,22 @@ function App() {
 
   const loadCatalog = useCallback(async () => {
     if (!supabase) return;
-    const [
-      { data: linkRows, error: linkError },
-      { data: productRows, error: productError },
-      { data: signalRows, error: signalError },
-    ] = await Promise.all([
+    const [linkResult, productResult, signalResult] = await Promise.all([
       supabase.from("platform_links").select("id,name,url,description,display_order").eq("is_published", true).order("display_order"),
       supabase.from("ea_products").select("id,name,slug,description,price_zar,is_active").eq("is_active", true).order("name"),
       supabase.from("signals").select("*").not("published_at", "is", null).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(8),
     ]);
-    if (linkError || productError || signalError) {
-      notify(`Unable to load live site content: ${linkError?.message ?? productError?.message ?? signalError?.message}`);
-      return;
+    const resourceErrors = [
+      ["platform links", linkResult.error],
+      ["EA products", productResult.error],
+      ["signals", signalResult.error],
+    ].filter(([, error]) => Boolean(error)) as [string, { message: string }][];
+    if (resourceErrors.length) {
+      notify(`Unable to load live ${resourceErrors.map(([name]) => name).join(", ")}: ${resourceErrors.map(([, error]) => error.message).join("; ")}`);
     }
-    if (linkRows) setPlatformData(linkRows as Platform[]);
-    if (productRows) setProducts(productRows as Product[]);
-    if (signalRows) setSignals(signalRows as Signal[]);
+    if (linkResult.data) setPlatformData(linkResult.data as Platform[]);
+    if (productResult.data) setProducts(productResult.data as Product[]);
+    if (signalResult.data) setSignals(signalResult.data as Signal[]);
   }, [notify]);
 
   const loadRole = useCallback(async (userId: string) => {

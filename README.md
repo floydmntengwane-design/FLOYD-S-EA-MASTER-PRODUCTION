@@ -32,13 +32,13 @@ Mobile-first public site and customer/admin portal for the FLOYD'S EA trading ec
    insert into public.user_roles (user_id, role)
    select id, 'master_admin'
    from auth.users
-   where lower(email) = lower('OWNER_EMAIL')
+   where lower(email) = lower('floydmntengwane@gmail.com')
    on conflict (user_id, role) do nothing;
 
    insert into public.mentor_accounts (owner_name, mentor_id, user_id)
    select 'FLOYD''S EA', '7287', id
    from auth.users
-   where lower(email) = lower('OWNER_EMAIL')
+   where lower(email) = lower('floydmntengwane@gmail.com')
    on conflict (mentor_id) do update set user_id = excluded.user_id;
    ```
 6. Run `npm run dev`. Build with `npm run build`.
